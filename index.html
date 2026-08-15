@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>KOALA Game Show!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sky: #5ec8f2;
+      --sky-deep: #2ea8de;
+      --grass: #4caf50;
+      --grass-dark: #2e7d32;
+      --dirt: #8d5a2b;
+      --dirt2: #6a3f1a;
+      --ink: #171717;
+      --panel: #cfcfcf;
+      --panel-hi: #ececec;
+      --panel-lo: #9a9a9a;
+      --gold: #ffd54a;
+      --navy: #1b2a4a;
+      --purple: #6b3fa0;
+      --hot: #ff2d2d;
+      --ok: #22c55e;
+      --a: #2f6bff;
+      --b: #ff9a1f;
+      --c: #22c55e;
+      --d: #b14cff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #05070c;
+      color: var(--ink);
+      font-family: "Fredoka", "Trebuchet MS", sans-serif;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    #app {
+      position: relative;
+      width: min(100vw, calc(100vh * 9 / 16));
+      height: min(100vh, calc(100vw * 16 / 9));
+      margin: 0 auto;
+      overflow: hidden;
+      background: var(--sky);
+      transform-origin: center center;
+    }
+
+    #app.shake { animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both; }
+    @keyframes shake {
+      10%, 90% { transform: translate(-6px, 0); }
+      20%, 80% { transform: translate(8px, 3px); }
+      30%, 70% { transform: translate(-10px, -4px); }
+      40%, 60% { transform: translate(10px, 2px); }
+      50% { transform: translate(-4px, 5px); }
+    }
+
+    #fx {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .screen.active { display: flex; }
+
+    .pixel-title {
+      font-family: "Press Start 2P", monospace;
+      color: #f4f4f4;
+      text-shadow:
+        4px 0 #111, -4px 0 #111, 0 4px #111, 0 -4px #111,
+        3px 3px #111, -3px 3px #111, 3px -3px #111, -3px -3px #111;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    .bevel {
+      background: linear-gradient(180deg, var(--panel-hi) 0%, var(--panel) 55%, var(--panel-lo) 100%);
+      border: 5px solid #111;
+      box-shadow:
+        inset 4px 4px 0 rgba(255,255,255,.45),
+        inset -4px -4px 0 rgba(0,0,0,.22),
+        0 8px 0 #111;
+    }
+
+    /* ===== START ===== */
+    #screen-start {
+      background:
+        linear-gradient(#5ec8f2 0 58%, #7ed0f5 58% 72%, #4caf50 72% 78%, #8d5a2b 78% 100%);
+    }
+    .clouds { position: absolute; inset: 0 0 40% 0; pointer-events: none; overflow: hidden; }
+    .cloud {
+      position: absolute;
+      background: #fff;
+      border: 3px solid #111;
+      image-rendering: pixelated;
+    }
+    .cloud:nth-child(1) { width: 18%; height: 5%; top: 8%; left: 8%; animation: drift 18s linear infinite; }
+    .cloud:nth-child(2) { width: 12%; height: 4%; top: 16%; left: 62%; animation: drift 22s linear infinite reverse; }
+    .cloud:nth-child(3) { width: 15%; height: 4.5%; top: 4%; left: 40%; animation: drift 26s linear infinite; }
+    @keyframes drift {
+      0% { transform: translateX(-20%); }
+      100% { transform: translateX(40%); }
+    }
+
+    .start-inner {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4.5vh 5vw 3.5vh;
+    }
+    .brand {
+      width: 100%;
+    }
+    .brand h1 {
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(11px, 3vw, 20px);
+      line-height: 1.5;
+      color: var(--gold);
+      text-align: center;
+      text-shadow:
+        3px 0 #111, -3px 0 #111, 0 3px #111, 0 -3px #111,
+        3px 3px 0 #6b3fa0;
+    }
+    .brand p {
+      margin-top: 1vh;
+      text-align: center;
+      font-size: clamp(13px, 2.4vw, 18px);
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .host-stage {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      overflow: visible;
+    }
+    .koala-photo {
+      position: relative;
+      z-index: 6;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      pointer-events: none;
+    }
+    .koala-row { display: flex; align-items: flex-end; justify-content: center; gap: 2vw; height: 38%; position: relative; z-index: 5; }
+    .prop-tree { width: 12%; height: 70%; position: relative; }
+    .prop-tree .leaves {
+      position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+      width: 100%; height: 62%;
+      background: #2e9b3a;
+      clip-path: polygon(50% 0, 100% 70%, 78% 70%, 100% 100%, 0 100%, 22% 70%, 0 70%);
+      border: 3px solid #111;
+      filter: drop-shadow(3px 3px 0 #111);
+    }
+    .prop-tree .trunk {
+      position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+      width: 28%; height: 40%; background: #7a4a22; border: 3px solid #111;
+    }
+    .koala-wrap { width: 46%; height: 100%; position: relative; z-index: 6; }
+    .koala-wrap svg { width: 100%; height: 100%; overflow: visible; }
+    .koala-wrap .koala-photo { width: 100%; height: 100%; }
+    .koala-wrap.happy .koala-photo { filter: brightness(1.1) saturate(1.08); }
+    .koala-wrap.sad .koala-photo { filter: grayscale(0.3) brightness(0.9); }
+    .koala-wrap.happy .mouth-happy, .koala-wrap.idle .mouth-happy { display: block; }
+    .koala-wrap.sad .mouth-happy, .koala-wrap.hurry .mouth-happy { display: none; }
+    .koala-wrap.sad .mouth-sad { display: block; }
+    .koala-wrap.hurry .eye { animation: hurryBlink 0.35s infinite; }
+    @keyframes hurryBlink { 50% { transform: scale(1.15); } }
+    .arm-wave { transform-origin: 62px 118px; animation: wave 1.6s ease-in-out infinite; }
+    @keyframes wave {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(18deg); }
+    }
+
+    .desk { width: 92%; margin: 0 auto; }
+    .desk-top {
+      height: 3.2vh;
+      background: linear-gradient(180deg, #8b4fd1, #5a2f8a);
+      border: 4px solid #111;
+      border-bottom: 0;
+      border-radius: 10px 10px 0 0;
+      box-shadow: inset 0 4px 0 #ffb347;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 3vw 0.4vh;
+    }
+    .mic {
+      width: 3.2vw; height: 3.2vw; min-width: 18px; min-height: 18px;
+      background: linear-gradient(#eee, #999);
+      border: 3px solid #111; border-radius: 50%;
+      transform: translateY(-40%);
+    }
+    .tablet {
+      background: #2f6bff; color: #fff; border: 3px solid #111;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(7px, 1.5vw, 12px);
+      padding: 0.5vh 1.2vw; transform: translateY(-35%);
+    }
+    .mug {
+      width: 3.4vw; height: 3vh; min-width: 16px;
+      background: #fff; border: 3px solid #111; transform: translateY(-30%);
+    }
+    .desk-front {
+      background: #1e4aa8;
+      border: 4px solid #111;
+      padding: 1.1vh 0 1.3vh;
+      text-align: center;
+      box-shadow: 0 8px 0 #111;
+    }
+    .neon {
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(14px, 3.6vw, 28px);
+      color: var(--gold);
+      text-shadow: 0 0 8px #ff9a1f, 0 0 18px #ffd54a, 3px 3px 0 #111;
+      animation: neon 1.4s ease-in-out infinite;
+    }
+    @keyframes neon { 50% { opacity: 0.72; filter: brightness(1.25); } }
+
+    .start-actions { position: relative; z-index: 8; width: 100%; display: flex; flex-direction: column; gap: 1.4vh; margin-top: 2vh; }
+    .big-btn {
+      width: 100%;
+      border: 5px solid #111;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(16px, 3.8vw, 28px);
+      padding: 2.4vh 2vw;
+      cursor: pointer;
+      color: #111;
+      box-shadow: 0 10px 0 #111;
+      transition: transform .08s, box-shadow .08s;
+    }
+    .big-btn:active { transform: translateY(6px); box-shadow: 0 4px 0 #111; }
+    .play { background: linear-gradient(#ffe56a, #ffb347); }
+    .fs { background: linear-gradient(#7ad7ff, #2f6bff); color: #fff; text-shadow: 2px 2px 0 #111; }
+    .hint { text-align: center; font-size: clamp(14px, 2.6vw, 22px); font-weight: 600; color: #fff; text-shadow: 2px 2px 0 #111; }
+
+    /* ===== GAME ===== */
+    #screen-game {
+      background: linear-gradient(#5ec8f2 0 100%);
+    }
+    #screen-game.active {
+      display: grid;
+      grid-template-rows: auto 25% auto minmax(0, 1fr);
+      grid-template-columns: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .hud {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      padding: 8px 10px 6px;
+    }
+    .hud-chip {
+      background: #111;
+      color: var(--gold);
+      border: 3px solid #111;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(7px, 1.5vw, 11px);
+      line-height: 1.35;
+      padding: 8px 6px;
+      text-align: center;
+      box-shadow: 0 3px 0 #6b3fa0;
+    }
+    .hud-chip span { display: block; color: #fff; margin-top: 4px; font-size: clamp(9px, 1.9vw, 14px); }
+    .hud-chip.fire span { color: #ff7a18; animation: flicker 0.25s infinite; }
+    @keyframes flicker { 50% { color: #ffe56a; } }
+
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .stage .sky-bits { position: absolute; inset: 0; pointer-events: none; }
+    .stage .koala-row {
+      position: relative;
+      z-index: 1;
+      height: auto;
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: 78%;
+      align-items: flex-end;
+    }
+    .stage .koala-wrap {
+      width: 42%;
+      max-width: 180px;
+      height: 100%;
+      z-index: 6;
+    }
+    .stage .koala-wrap svg,
+    .stage .koala-wrap .koala-photo { overflow: hidden; z-index: 6; }
+    .stage .prop-tree { width: 10%; height: 62%; }
+    .stage-ground {
+      position: relative;
+      flex: 0 0 18%;
+      min-height: 22px;
+      background: linear-gradient(#4caf50 0 38%, #8d5a2b 38% 100%);
+      border-top: 3px solid #111;
+      box-shadow: inset 0 4px 0 rgba(255,255,255,.15);
+    }
+    .stage-ground::after {
+      content: "";
+      position: absolute;
+      inset: 38% 0 0;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 10px, rgba(0,0,0,.12) 10px 12px),
+        repeating-linear-gradient(0deg, transparent 0 8px, rgba(0,0,0,.08) 8px 10px);
+      pointer-events: none;
+    }
+    .mini-props {
+      position: absolute;
+      left: 4%; right: 4%; bottom: 14%;
+      height: 28%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .chest, .tnt {
+      width: 28px; height: 24px;
+      border: 3px solid #111;
+    }
+    .chest { background: linear-gradient(#c9893a, #8a5318); position: relative; }
+    .chest::after { content: ""; position: absolute; left: 50%; top: 42%; width: 22%; height: 28%; background: #cfd8dc; border: 2px solid #111; transform: translateX(-50%); }
+    .tnt { background: #e53935; color: #111; font-family: "Press Start 2P", monospace; font-size: 7px; display: flex; align-items: center; justify-content: center; }
+
+    .mid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 6px 14px 8px;
+      gap: 8px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .timer-row {
+      flex: 0 0 60px;
+      width: 100%;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .timer {
+      width: 60px;
+      height: 60px;
+      position: relative;
+      flex: 0 0 60px;
+      overflow: hidden;
+    }
+    .timer svg { width: 60px; height: 60px; transform: rotate(-90deg); display: block; }
+    .timer .num {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Press Start 2P", monospace;
+      font-size: 18px;
+      color: #111;
+      line-height: 1;
+    }
+    .timer.danger .num { color: var(--hot); animation: pulseRed 0.4s infinite; }
+    .timer.danger svg .fg { stroke: var(--hot); }
+    @keyframes pulseRed {
+      50% { opacity: 0.55; text-shadow: 0 0 8px #ff2d2d; }
+    }
+    #app.danger-flash { animation: redFlash 0.5s infinite; }
+    @keyframes redFlash {
+      0%, 100% { box-shadow: inset 0 0 0 0 rgba(255,45,45,0); }
+      50% { box-shadow: inset 0 0 48px 12px rgba(255,30,30,.35); }
+    }
+
+    .qbox {
+      width: 100%;
+      flex: 0 0 120px;
+      height: 120px;
+      max-height: 120px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .qcat {
+      font-family: "Press Start 2P", monospace;
+      font-size: 8px;
+      color: #6b3fa0;
+      margin-bottom: 6px;
+      text-align: center;
+      flex: 0 0 auto;
+    }
+    .qtext {
+      font-size: clamp(15px, 2.1vh, 22px);
+      font-weight: 700;
+      line-height: 1.3;
+      text-align: center;
+      color: #111;
+      overflow: hidden;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+    }
+
+    .options {
+      display: grid;
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 4px 14px 12px;
+      min-height: 0;
+      overflow: visible;
+      position: relative;
+      z-index: 3;
+    }
+    .opt {
+      position: relative;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      border: 4px solid #111;
+      box-shadow: 0 4px 0 #111;
+      cursor: pointer;
+      overflow: hidden;
+      text-align: left;
+      padding: 0;
+    }
+    .opt:active { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
+    .opt.locked { pointer-events: none; }
+    .opt.correct {
+      background: linear-gradient(#9dffb4, #16c75a) !important;
+      box-shadow: 0 0 0 4px #fff, 0 0 22px 8px rgba(34, 197, 94, 0.95), 0 4px 0 #111;
+      animation: correctGlow 0.7s ease-in-out infinite alternate;
+      z-index: 2;
+    }
+    @keyframes correctGlow {
+      from { filter: brightness(1); box-shadow: 0 0 0 4px #fff, 0 0 16px 6px rgba(34, 197, 94, 0.8), 0 4px 0 #111; }
+      to { filter: brightness(1.18); box-shadow: 0 0 0 5px #fff, 0 0 28px 12px rgba(80, 255, 140, 1), 0 4px 0 #111; }
+    }
+    .opt.wrong { background: linear-gradient(#ff8a8a, #e53935) !important; }
+    .opt.dim { opacity: 0.38; }
+    .letter {
+      flex: 0 0 48px;
+      width: 48px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(14px, 3vw, 20px);
+      color: #fff;
+      text-shadow: 2px 2px 0 #111;
+      border-right: 3px solid #111;
+    }
+    .opt[data-k="A"] { background: linear-gradient(#6ea0ff, var(--a)); }
+    .opt[data-k="B"] { background: linear-gradient(#ffc36a, var(--b)); }
+    .opt[data-k="C"] { background: linear-gradient(#7dff9a, var(--c)); }
+    .opt[data-k="D"] { background: linear-gradient(#d39bff, var(--d)); }
+    .opt-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 6px 10px;
+      font-size: clamp(14px, 2vh, 20px);
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 1px 1px 0 rgba(0,0,0,.45);
+      line-height: 1.25;
+      overflow: hidden;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    /* ===== OVERLAYS ===== */
+    #combo-pop {
+      position: absolute;
+      inset: 16% 8% auto;
+      pointer-events: none;
+      z-index: 45;
+      text-align: center;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(16px, 4.5vw, 32px);
+      color: #ff7a18;
+      text-shadow:
+        4px 0 #111, -4px 0 #111, 0 4px #111, 0 -4px #111,
+        0 0 20px #ffd54a;
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    #combo-pop.show { animation: comboPop 1.1s ease-out forwards; }
+    @keyframes comboPop {
+      0% { opacity: 0; transform: scale(0.3) rotate(-8deg); }
+      25% { opacity: 1; transform: scale(1.12) rotate(3deg); }
+      70% { opacity: 1; transform: scale(1) rotate(0); }
+      100% { opacity: 0; transform: scale(1.15) translateY(-6vh); }
+    }
+
+    #feedback {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 8px;
+      bottom: auto;
+      z-index: 50;
+      background: transparent;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 8px 14px 0;
+      pointer-events: none;
+    }
+    #feedback.show { display: flex; }
+    .fb-card {
+      width: 85%;
+      max-width: 400px;
+      padding: 14px 16px 12px;
+      text-align: center;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    .fb-flag {
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(14px, 3.4vw, 22px);
+      margin-bottom: 14px;
+      line-height: 1.45;
+      word-wrap: break-word;
+    }
+    .fb-flag.ok { color: #157a38; }
+    .fb-flag.no { color: #b71c1c; }
+    .fb-explain {
+      font-size: clamp(15px, 2.2vh, 20px);
+      font-weight: 600;
+      line-height: 1.45;
+      color: #111;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      white-space: normal;
+    }
+    .fb-next {
+      margin-top: 10px;
+      width: 100%;
+      border: 4px solid #111;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(9px, 2.1vw, 12px);
+      line-height: 1.4;
+      padding: 10px 8px;
+      color: #111;
+      background: linear-gradient(#c8f7d0, #7dff9a);
+      box-shadow: 0 4px 0 #111;
+      pointer-events: none;
+    }
+    .timer.review .num { color: #157a38; }
+
+    /* ===== END ===== */
+    #screen-end {
+      background:
+        linear-gradient(#5ec8f2 0 62%, #4caf50 62% 70%, #8d5a2b 70% 100%);
+    }
+    .end-inner {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 5vh 5vw 4vh;
+      gap: 2vh;
+    }
+    .end-title {
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(14px, 3.4vw, 26px);
+      color: #fff;
+      text-align: center;
+      line-height: 1.5;
+      text-shadow: 4px 0 #111, -4px 0 #111, 0 4px #111, 0 -4px #111;
+    }
+    .end-score {
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(28px, 8vw, 64px);
+      color: var(--gold);
+      text-shadow: 4px 4px 0 #111;
+    }
+    .rank-badge {
+      background: linear-gradient(#ffe56a, #ff9a1f);
+      border: 5px solid #111;
+      padding: 1.6vh 4vw;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(12px, 3vw, 22px);
+      line-height: 1.5;
+      text-align: center;
+      box-shadow: 0 8px 0 #111;
+    }
+    .stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.4vh;
+    }
+    .stat {
+      background: rgba(255,255,255,.88);
+      border: 4px solid #111;
+      padding: 1.4vh 1vw;
+      text-align: center;
+      font-size: clamp(16px, 3vw, 24px);
+      font-weight: 700;
+    }
+    .the-end {
+      width: 70%;
+      background: #e53935;
+      color: var(--gold);
+      border: 5px solid var(--gold);
+      border-radius: 999px;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(14px, 3.4vw, 26px);
+      padding: 1.4vh 0;
+      text-align: center;
+      box-shadow: 0 0 18px rgba(255,213,74,.55);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="fx"></canvas>
+
+    <section id="screen-start" class="screen active">
+      <div class="clouds">
+        <div class="cloud"></div>
+        <div class="cloud"></div>
+        <div class="cloud"></div>
+      </div>
+      <div class="start-inner">
+        <div class="brand">
+          <h1>Q&amp;A Game Show！</h1>
+          <p>50 English questions · 15 seconds each</p>
+        </div>
+        <div class="host-stage">
+          <img src="images/koala.png" alt="Koala game show host" class="koala-photo" id="koala-start">
+        </div>
+        <div class="start-actions">
+          <button class="big-btn play" id="btn-play">LET'S PLAY!</button>
+          <div class="hint" id="cover-hint">Auto-start in 15s</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-game" class="screen">
+      <header class="hud">
+        <div class="hud-chip">SCORE<span id="hud-score">0</span></div>
+        <div class="hud-chip" id="hud-combo-chip">COMBO<span id="hud-combo">x1</span></div>
+        <div class="hud-chip">Q<span id="hud-q">1/50</span></div>
+      </header>
+
+      <div class="stage">
+        <div class="sky-bits clouds"><div class="cloud"></div><div class="cloud"></div></div>
+        <div class="koala-row">
+          <div class="prop-tree"><div class="leaves"></div><div class="trunk"></div></div>
+          <div class="koala-wrap idle" id="koala-game">
+            <img src="images/koala.png" alt="Koala host" class="koala-photo">
+          </div>
+          <div class="prop-tree"><div class="leaves"></div><div class="trunk"></div></div>
+        </div>
+        <div class="mini-props">
+          <div class="chest"></div>
+          <div class="tnt">TNT</div>
+        </div>
+        <div class="stage-ground"></div>
+      </div>
+
+      <div class="mid">
+        <div class="timer-row">
+          <div class="timer" id="timer">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" fill="#ffe56a" stroke="#111" stroke-width="6"/>
+              <circle class="fg" id="timer-arc" cx="50" cy="50" r="42" fill="none" stroke="#1b2a4a" stroke-width="8" stroke-linecap="butt" stroke-dasharray="263.9" stroke-dashoffset="0"/>
+            </svg>
+            <div class="num" id="timer-num">15</div>
+          </div>
+        </div>
+        <div class="qbox bevel">
+          <div class="qcat" id="q-cat">VOCABULARY</div>
+          <div class="qtext" id="q-text"></div>
+        </div>
+      </div>
+
+      <div class="options" id="options"></div>
+    </section>
+
+    <section id="screen-end" class="screen">
+      <div class="clouds"><div class="cloud"></div><div class="cloud"></div><div class="cloud"></div></div>
+      <div class="end-inner">
+        <div class="end-title">THANKS FOR<br>PLAYING!</div>
+        <div class="the-end">THE END</div>
+        <div class="end-score" id="end-score">0</div>
+        <div class="rank-badge" id="end-rank">English Master</div>
+        <div class="stats">
+          <div class="stat">Correct<br><strong id="end-correct">0 / 50</strong></div>
+          <div class="stat">Best Combo<br><strong id="end-combo">0</strong></div>
+        </div>
+        <button class="big-btn play" id="btn-again">PLAY AGAIN</button>
+      </div>
+    </section>
+
+    <div id="combo-pop"></div>
+    <div id="feedback">
+      <div class="fb-card bevel">
+        <div class="fb-flag" id="fb-flag">CORRECT!</div>
+        <div class="fb-explain" id="fb-explain"></div>
+        <button type="button" class="fb-next" id="btn-next">NEXT QUESTION</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BANK = [
+      { cat: "VOCABULARY", q: "Which word is a synonym of “happy”?", options: ["joyful", "furious", "exhausted", "hollow"], answer: 0, explain: "Joyful means full of happiness. Furious is angry, exhausted is very tired, and hollow means empty." },
+      { cat: "GRAMMAR", q: "She ____ to school by bus every day.", options: ["go", "goes", "going", "gone"], answer: 1, explain: "With a third-person singular subject (she), add -s in the present simple: she goes." },
+      { cat: "VOCABULARY", q: "A person who writes books is an ____.", options: ["actor", "author", "athlete", "artist"], answer: 1, explain: "An author writes books. An actor performs, an athlete plays sports, and an artist creates art." },
+      { cat: "IDIOM", q: "“It’s a piece of cake” means…", options: ["It is dessert", "It is very easy", "It is expensive", "It is broken"], answer: 1, explain: "Piece of cake is an idiom for something simple or easy to do — not real cake." },
+      { cat: "GRAMMAR", q: "I have lived here ____ 2019.", options: ["for", "during", "since", "from"], answer: 2, explain: "Use since with a starting point in time (2019). Use for with a duration (for six years)." },
+      { cat: "VOCABULARY", q: "The opposite of “ancient” is…", options: ["historic", "modern", "antique", "old"], answer: 1, explain: "Ancient means very old. The opposite is modern (new / of the present time)." },
+      { cat: "GRAMMAR", q: "There ____ many students in the classroom.", options: ["is", "was", "are", "been"], answer: 2, explain: "Many students is plural, so the verb is are (There are…)." },
+      { cat: "VOCABULARY", q: "To postpone a meeting means to…", options: ["start it now", "cancel it forever", "delay it", "ignore it"], answer: 2, explain: "Postpone means to put something off until a later time — delay, not cancel." },
+      { cat: "GRAMMAR", q: "If it rains tomorrow, we ____ stay inside.", options: ["will", "would", "had", "are"], answer: 0, explain: "First conditional: If + present, will + verb. A real future possibility uses will." },
+      { cat: "IDIOM", q: "To “break the ice” means to…", options: ["smash frozen water", "start a friendly conversation", "get very angry", "run away fast"], answer: 1, explain: "Break the ice means to make people feel comfortable and start talking, especially with strangers." },
+      { cat: "VOCABULARY", q: "A “tiny” koala would be…", options: ["extremely large", "extremely small", "extremely loud", "extremely fast"], answer: 1, explain: "Tiny means very small. Enormous / huge would be the opposite." },
+      { cat: "GRAMMAR", q: "This is ____ best pizza I have ever eaten.", options: ["a", "an", "the", "any"], answer: 2, explain: "Use the with superlatives: the best, the tallest, the most interesting." },
+      { cat: "VOCABULARY", q: "Which animal is a mammal?", options: ["shark", "frog", "whale", "eagle"], answer: 2, explain: "Whales are mammals: they breathe air and feed milk to their young. Sharks are fish." },
+      { cat: "GRAMMAR", q: "They have ____ finished their homework.", options: ["yet", "already", "since", "during"], answer: 1, explain: "Already is used in positive present-perfect sentences to mean ‘sooner than expected’." },
+      { cat: "CONFUSING WORDS", q: "____ going to the park later.", options: ["Their", "There", "They're", "There's"], answer: 2, explain: "They're = they are. Their shows possession. There points to a place." },
+      { cat: "VOCABULARY", q: "Generous people like to…", options: ["keep everything", "share and give", "complain often", "hide from friends"], answer: 1, explain: "Generous means willing to give time, money, or help freely." },
+      { cat: "GRAMMAR", q: "I enjoy ____ soccer on weekends.", options: ["play", "to playing", "playing", "played"], answer: 2, explain: "Enjoy is followed by a gerund (-ing): enjoy playing, enjoy reading." },
+      { cat: "IDIOM", q: "To “hit the books” means to…", options: ["throw textbooks", "study hard", "buy new books", "sleep in class"], answer: 1, explain: "Hit the books is a casual idiom for studying seriously." },
+      { cat: "VOCABULARY", q: "A nocturnal animal is active…", options: ["at noon", "at night", "only in winter", "underwater"], answer: 1, explain: "Nocturnal means active during the night (owls, bats, some koalas’ cousins!)." },
+      { cat: "GRAMMAR", q: "The novel ____ by J. K. Rowling.", options: ["wrote", "was written", "writing", "writes"], answer: 1, explain: "Passive voice: be + past participle. The novel was written by the author." },
+      { cat: "VOCABULARY", q: "Which of these is a vegetable?", options: ["apple", "broccoli", "chicken", "bread"], answer: 1, explain: "Broccoli is a vegetable. Apple is a fruit, chicken is meat, bread is a grain food." },
+      { cat: "GRAMMAR", q: "Neither of the answers ____ correct.", options: ["are", "is", "have", "were"], answer: 1, explain: "Neither is treated as singular in standard English: Neither of the answers is correct." },
+      { cat: "IDIOM", q: "“Under the weather” means…", options: ["standing in the rain", "feeling slightly ill", "very lucky", "extremely cold"], answer: 1, explain: "If you are under the weather, you feel sick or not at your best." },
+      { cat: "VOCABULARY", q: "Enormous means…", options: ["extremely large", "extremely small", "average size", "invisible"], answer: 0, explain: "Enormous = huge, gigantic. Tiny / miniature would be the opposite." },
+      { cat: "GRAMMAR", q: "I wish I ____ fly like a bird.", options: ["can", "could", "will", "am"], answer: 1, explain: "Wish + past form (could / were) talks about an unreal present situation." },
+      { cat: "VOCABULARY", q: "To whisper is to speak…", options: ["very loudly", "very softly", "very quickly", "in another language"], answer: 1, explain: "Whisper means to speak in a very quiet voice, often so others cannot hear." },
+      { cat: "GRAMMAR", q: "She has been waiting ____ two hours.", options: ["since", "for", "at", "during"], answer: 1, explain: "Present perfect continuous + for + duration: for two hours. Since needs a starting point." },
+      { cat: "CONFUSING WORDS", q: "The medicine had a strong ____ on him.", options: ["affect", "effect", "infect", "perfect"], answer: 1, explain: "Effect is usually a noun (a result). Affect is usually a verb (to influence)." },
+      { cat: "VOCABULARY", q: "A group of lions is called a…", options: ["flock", "school", "pride", "pack"], answer: 2, explain: "Lions live in a pride. Sheep flock, fish school, and wolves pack." },
+      { cat: "GRAMMAR", q: "Don't forget ____ your homework.", options: ["doing", "to do", "do", "did"], answer: 1, explain: "Forget + to-infinitive means you must remember a future action: don’t forget to do it." },
+      { cat: "IDIOM", q: "“Once in a blue moon” means…", options: ["every night", "very rarely", "twice a week", "never ever"], answer: 1, explain: "A blue moon is uncommon, so the idiom means something happens only rarely." },
+      { cat: "VOCABULARY", q: "Brave is the opposite of…", options: ["strong", "kind", "cowardly", "loud"], answer: 2, explain: "Brave people face danger. Cowardly people are easily afraid." },
+      { cat: "GRAMMAR", q: "This sports car is ____ than that one.", options: ["more fast", "fastest", "faster", "fastly"], answer: 2, explain: "Short adjectives take -er in comparatives: fast → faster (not more fast)." },
+      { cat: "VOCABULARY", q: "A place where you borrow books is a…", options: ["bakery", "library", "stadium", "factory"], answer: 1, explain: "A library lends books. A bakery sells bread; a stadium hosts sports." },
+      { cat: "GRAMMAR", q: "He asked me where I ____ from.", options: ["am", "was", "were", "be"], answer: 1, explain: "In reported speech, present tense often shifts back: “Where are you from?” → He asked where I was from." },
+      { cat: "IDIOM", q: "To “spill the beans” means to…", options: ["cook dinner", "reveal a secret", "plant seeds", "make a mess"], answer: 1, explain: "Spill the beans = tell a secret, often by accident." },
+      { cat: "VOCABULARY", q: "Transparent glass is…", options: ["see-through", "completely dark", "very heavy", "noisy"], answer: 0, explain: "Transparent materials let light pass so you can see through them. Opaque is the opposite." },
+      { cat: "GRAMMAR", q: "There isn’t ____ milk left in the fridge.", options: ["many", "few", "much", "a few"], answer: 2, explain: "Milk is uncountable, so we use much (not many). Many / a few are for countable nouns." },
+      { cat: "VOCABULARY", q: "A chef usually works in a…", options: ["courtroom", "garage", "kitchen", "hospital"], answer: 2, explain: "A chef is a professional cook and works in a kitchen." },
+      { cat: "GRAMMAR", q: "By the time we arrived, the movie ____.", options: ["has started", "had started", "starts", "starting"], answer: 1, explain: "Past perfect (had started) shows an action finished before another past action (we arrived)." },
+      { cat: "CONFUSING WORDS", q: "I don’t know ____ dress to choose.", options: ["witch", "which", "wish", "with"], answer: 1, explain: "Which asks about a choice. Witch is a magical person — a homophone trap!" },
+      { cat: "VOCABULARY", q: "To investigate a mystery means to…", options: ["ignore it", "look into it carefully", "invent a story", "take a vacation"], answer: 1, explain: "Investigate = examine facts in order to discover the truth." },
+      { cat: "GRAMMAR", q: "She speaks English ____.", options: ["fluent", "fluency", "fluently", "more fluent"], answer: 2, explain: "We modify a verb (speaks) with an adverb: fluently. Fluent is an adjective." },
+      { cat: "GRAMMAR", q: "Leo is carrying a heavy box. Let's help ____.", options: ["he", "him", "his", "himself"], answer: 1, explain: "After a verb like help, use the object pronoun: help him (not he)." },
+      { cat: "IDIOM", q: "“The ball is in your court” means…", options: ["you must play tennis", "it is your decision now", "you dropped the ball", "you should run"], answer: 1, explain: "From tennis: it is your turn to act or decide. The next move is yours." },
+      { cat: "VOCABULARY", q: "Which number is odd?", options: ["8", "10", "7", "4"], answer: 2, explain: "Odd numbers are not divisible by 2: 1, 3, 5, 7… Even numbers are 2, 4, 6, 8." },
+      { cat: "GRAMMAR", q: "If I ____ rich, I would travel the world.", options: ["am", "were", "was being", "be"], answer: 1, explain: "Second conditional for unreal present: If I were rich, I would… (were is the standard form)." },
+      { cat: "VOCABULARY", q: "Delicious food tastes…", options: ["terrible", "wonderful", "invisible", "silent"], answer: 1, explain: "Delicious means very pleasant to taste. Awful / disgusting would be the opposite." },
+      { cat: "GRAMMAR", q: "We ____ in this flat since 2019.", options: ["lived", "have lived", "live", "had lived"], answer: 1, explain: "An action that started in the past and continues now uses the present perfect: have lived since 2019." },
+      { cat: "VOCABULARY", q: "A drought is a long period with…", options: ["too much rain", "almost no rain", "heavy snow", "strong wind only"], answer: 1, explain: "A drought is an extended time of unusually little rainfall, often causing water shortages." }
+    ];
+
+    const LETTERS = ["A", "B", "C", "D"];
+    const RING = 2 * Math.PI * 42;
+    const COVER_SECS = 15;
+    const QUESTION_SECS = 15;
+    const REVIEW_SECS = 15;
+
+    const $ = (id) => document.getElementById(id);
+    const app = $("app");
+    const canvas = $("fx");
+    const ctx2d = canvas.getContext("2d");
+
+    const AudioFX = {
+      ctx: null,
+      ensure() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === "suspended") this.ctx.resume();
+      },
+      tone(freq, dur, type, vol, delay) {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime + (delay || 0);
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type || "square";
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(vol || 0.08, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + dur + 0.03);
+      },
+      tick(urgent) {
+        if (urgent) { this.tone(1200, 0.07, "square", 0.07); this.tone(600, 0.08, "square", 0.05, 0.07); }
+        else this.tone(880, 0.05, "square", 0.045);
+      },
+      correct() {
+        this.tone(523.25, 0.11, "sine", 0.09, 0);
+        this.tone(659.25, 0.11, "sine", 0.09, 0.09);
+        this.tone(783.99, 0.16, "sine", 0.1, 0.18);
+        this.tone(1046.5, 0.22, "triangle", 0.08, 0.3);
+      },
+      wrong() {
+        this.tone(196, 0.28, "sawtooth", 0.09);
+        this.tone(130, 0.38, "sawtooth", 0.08, 0.1);
+      },
+      combo() {
+        [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.09, "square", 0.055, i * 0.06));
+      },
+      start() {
+        [392, 523, 659, 784].forEach((f, i) => this.tone(f, 0.12, "square", 0.06, i * 0.08));
+      },
+      gameOver(good) {
+        if (good) [523, 659, 784, 1047, 784, 1319].forEach((f, i) => this.tone(f, 0.16, "triangle", 0.08, i * 0.13));
+        else [392, 349, 311, 262].forEach((f, i) => this.tone(f, 0.26, "triangle", 0.08, i * 0.2));
+      }
+    };
+
+    let particles = [];
+    function resizeCanvas() {
+      canvas.width = app.clientWidth;
+      canvas.height = app.clientHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    function burst(kind) {
+      const w = canvas.width, h = canvas.height;
+      const n = kind === "fire" ? 90 : 70;
+      for (let i = 0; i < n; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 9;
+        particles.push({
+          x: w / 2 + (Math.random() - 0.5) * w * 0.2,
+          y: h * 0.38,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 4,
+          life: 1,
+          size: kind === "coin" ? 8 + Math.random() * 8 : 4 + Math.random() * 5,
+          color: kind === "coin"
+            ? (Math.random() > 0.3 ? "#ffd54a" : "#ff9a1f")
+            : ["#ff2d2d", "#ffd54a", "#2f6bff", "#22c55e", "#b14cff", "#fff"][i % 6],
+          coin: kind === "coin"
+        });
+      }
+    }
+
+    function tickFX() {
+      ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter((p) => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.life -= 0.016;
+        ctx2d.globalAlpha = Math.max(p.life, 0);
+        ctx2d.fillStyle = p.color;
+        if (p.coin) {
+          ctx2d.beginPath();
+          ctx2d.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+          ctx2d.fill();
+          ctx2d.strokeStyle = "#b8860b";
+          ctx2d.lineWidth = 2;
+          ctx2d.stroke();
+        } else {
+          ctx2d.fillRect(p.x, p.y, p.size, p.size);
+        }
+      }
+      ctx2d.globalAlpha = 1;
+      requestAnimationFrame(tickFX);
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function deal(q) {
+      const order = shuffle([0, 1, 2, 3]);
+      return {
+        cat: q.cat,
+        q: q.q,
+        options: order.map((i) => q.options[i]),
+        answer: order.indexOf(q.answer),
+        explain: q.explain
+      };
+    }
+
+    const state = {
+      deck: [],
+      i: 0,
+      score: 0,
+      combo: 0,
+      bestCombo: 0,
+      correct: 0,
+      locked: false,
+      reviewing: false,
+      startedAt: 0,
+      timerId: null,
+      raf: null,
+      coverTimer: null
+    };
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      $(id).classList.add("active");
+    }
+
+    function setKoala(mood) {
+      const el = $("koala-game");
+      el.classList.remove("idle", "happy", "sad", "hurry");
+      el.classList.add(mood);
+    }
+
+    function comboLabel(c) {
+      if (c >= 5) return "ON FIRE!";
+      if (c >= 3) return c + "x COMBO";
+      if (c >= 2) return "2x COMBO";
+      return "";
+    }
+
+    function multiplier(c) {
+      if (c >= 5) return 5;
+      if (c >= 3) return 3;
+      if (c >= 2) return 2;
+      return 1;
+    }
+
+    function popCombo(text) {
+      const el = $("combo-pop");
+      el.textContent = text;
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
+    }
+
+    function renderQuestion() {
+      const q = state.deck[state.i];
+      $("q-cat").textContent = q.cat;
+      $("q-text").textContent = q.q;
+      $("hud-q").textContent = (state.i + 1) + "/50";
+      $("hud-score").textContent = state.score;
+      $("hud-combo").textContent = "x" + multiplier(state.combo);
+      $("hud-combo-chip").classList.toggle("fire", state.combo >= 5);
+      const box = $("options");
+      box.innerHTML = "";
+      q.options.forEach((text, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt";
+        btn.dataset.k = LETTERS[idx];
+        btn.innerHTML = '<div class="letter">' + LETTERS[idx] + '</div><div class="opt-text">' + text + "</div>";
+        btn.addEventListener("click", () => pick(idx));
+        box.appendChild(btn);
+      });
+      setKoala("idle");
+      $("feedback").classList.remove("show");
+      $("timer").classList.remove("review");
+      startTimer();
+    }
+
+    function startTimer() {
+      cancelAnimationFrame(state.raf);
+      clearInterval(state.timerId);
+      state.locked = false;
+      state.reviewing = false;
+      state.startedAt = performance.now();
+      $("timer").classList.remove("danger", "review");
+      app.classList.remove("danger-flash");
+      let lastSec = QUESTION_SECS + 1;
+      const loop = (now) => {
+        const left = Math.max(0, QUESTION_SECS - (now - state.startedAt) / 1000);
+        const sec = Math.ceil(left);
+        $("timer-num").textContent = String(Math.max(0, sec));
+        $("timer-arc").style.strokeDashoffset = String(RING * (1 - left / QUESTION_SECS));
+        const urgent = left <= 3 && left > 0;
+        $("timer").classList.toggle("danger", urgent);
+        app.classList.toggle("danger-flash", urgent);
+        if (urgent) setKoala("hurry");
+        if (sec !== lastSec && sec <= QUESTION_SECS && left > 0) {
+          AudioFX.tick(urgent);
+          lastSec = sec;
+        }
+        if (left <= 0) {
+          if (!state.locked) pick(-1);
+          return;
+        }
+        state.raf = requestAnimationFrame(loop);
+      };
+      state.raf = requestAnimationFrame(loop);
+    }
+
+    function pick(idx) {
+      if (state.locked) return;
+      state.locked = true;
+      cancelAnimationFrame(state.raf);
+      app.classList.remove("danger-flash");
+      $("timer").classList.remove("danger");
+
+      const q = state.deck[state.i];
+      const elapsed = (performance.now() - state.startedAt) / 1000;
+      const remain = Math.max(0, QUESTION_SECS - elapsed);
+      const ok = idx === q.answer;
+      const btns = [...$("options").children];
+      btns.forEach((b) => b.classList.add("locked"));
+      btns[q.answer].classList.add("correct");
+
+      if (ok) {
+        btns.forEach((b, i) => { if (i !== q.answer) b.classList.add("dim"); });
+        state.combo += 1;
+        state.bestCombo = Math.max(state.bestCombo, state.combo);
+        state.correct += 1;
+        const mult = multiplier(state.combo);
+        const gained = Math.round((100 + remain * 12) * mult);
+        state.score += gained;
+        $("hud-score").textContent = state.score;
+        $("hud-combo").textContent = "x" + mult;
+        $("hud-combo-chip").classList.toggle("fire", state.combo >= 5);
+        setKoala("happy");
+        AudioFX.correct();
+        burst("coin");
+        burst("fire");
+        const label = comboLabel(state.combo);
+        if (label) {
+          AudioFX.combo();
+          popCombo(label);
+        }
+        feedback(true, q.explain);
+      } else {
+        if (idx >= 0) btns[idx].classList.add("wrong");
+        btns.forEach((b, i) => { if (i !== q.answer && i !== idx) b.classList.add("dim"); });
+        state.combo = 0;
+        $("hud-combo").textContent = "x1";
+        $("hud-combo-chip").classList.remove("fire");
+        setKoala("sad");
+        AudioFX.wrong();
+        app.classList.remove("shake");
+        void app.offsetWidth;
+        app.classList.add("shake");
+        const why = idx < 0
+          ? "Time’s up! " + q.explain
+          : q.explain;
+        feedback(false, why, idx < 0);
+      }
+    }
+
+    function feedback(ok, text, timedOut) {
+      $("fb-flag").textContent = ok ? "CORRECT!" : (timedOut ? "TIME'S UP!" : "WRONG!");
+      $("fb-flag").className = "fb-flag " + (ok ? "ok" : "no");
+      $("fb-explain").textContent = text;
+      $("feedback").classList.add("show");
+      startReviewCountdown();
+    }
+
+    function startReviewCountdown() {
+      cancelAnimationFrame(state.raf);
+      state.reviewing = true;
+      $("timer").classList.remove("danger");
+      $("timer").classList.add("review");
+      app.classList.remove("danger-flash");
+      const started = performance.now();
+      let lastSec = REVIEW_SECS + 1;
+      const loop = (now) => {
+        const left = Math.max(0, REVIEW_SECS - (now - started) / 1000);
+        const sec = Math.ceil(left);
+        $("timer-num").textContent = String(Math.max(0, sec));
+        $("timer-arc").style.strokeDashoffset = String(RING * (1 - left / REVIEW_SECS));
+        $("btn-next").textContent = (state.i >= 49 ? "RESULTS IN " : "NEXT IN ") + sec;
+        if (sec !== lastSec && sec > 0 && sec <= REVIEW_SECS) {
+          lastSec = sec;
+        }
+        if (left <= 0) {
+          closeFeedback();
+          return;
+        }
+        state.raf = requestAnimationFrame(loop);
+      };
+      state.raf = requestAnimationFrame(loop);
+    }
+
+    function closeFeedback() {
+      if (!$("feedback").classList.contains("show") && !state.reviewing) return;
+      state.reviewing = false;
+      $("feedback").classList.remove("show");
+      $("timer").classList.remove("review");
+      next();
+    }
+
+    function next() {
+      state.i += 1;
+      if (state.i >= 50) endGame();
+      else renderQuestion();
+    }
+
+    function rank(score, correct) {
+      if (correct === 50) return "KOALA LEGEND";
+      if (score >= 12000 || correct >= 45) return "ENGLISH MASTER";
+      if (correct >= 38) return "VOCABULARY HERO";
+      if (correct >= 30) return "GRAMMAR ACE";
+      if (correct >= 22) return "WORD ROOKIE";
+      if (correct >= 12) return "KEEP PRACTICING";
+      return "WARM-UP CUB";
+    }
+
+    function endGame() {
+      cancelAnimationFrame(state.raf);
+      state.reviewing = false;
+      $("feedback").classList.remove("show");
+      showScreen("screen-end");
+      $("end-score").textContent = state.score;
+      $("end-rank").textContent = rank(state.score, state.correct);
+      $("end-correct").textContent = state.correct + " / 50";
+      $("end-combo").textContent = state.bestCombo;
+      AudioFX.gameOver(state.correct >= 30);
+      burst("fire");
+    }
+
+    function startGame() {
+      clearTimeout(state.coverTimer);
+      clearInterval(state.coverTimer);
+      AudioFX.ensure();
+      AudioFX.start();
+      $("feedback").classList.remove("show");
+      state.reviewing = false;
+      cancelAnimationFrame(state.raf);
+      state.deck = shuffle(BANK).map(deal);
+      state.i = 0;
+      state.score = 0;
+      state.combo = 0;
+      state.bestCombo = 0;
+      state.correct = 0;
+      showScreen("screen-game");
+      resizeCanvas();
+      renderQuestion();
+    }
+
+    function armCoverTimer() {
+      let left = COVER_SECS;
+      const hint = $("cover-hint");
+      const tick = () => {
+        if (!$("screen-start").classList.contains("active")) return;
+        hint.textContent = "Auto-start in " + left + "s";
+        if (left <= 0) {
+          startGame();
+          return;
+        }
+        left -= 1;
+        state.coverTimer = setTimeout(tick, 1000);
+      };
+      tick();
+    }
+
+    $("btn-play").addEventListener("click", startGame);
+    $("btn-again").addEventListener("click", startGame);
+
+    window.addEventListener("keydown", (e) => {
+      if (state.reviewing || $("feedback").classList.contains("show")) {
+        e.preventDefault();
+        return;
+      }
+      const k = e.key.toUpperCase();
+      const map = { A: 0, B: 1, C: 2, D: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+      if (k in map && $("screen-game").classList.contains("active")) pick(map[k]);
+      if (e.key === "Enter" && $("screen-start").classList.contains("active")) startGame();
+      if (e.key === "Enter" && $("screen-end").classList.contains("active")) startGame();
+    });
+
+    resizeCanvas();
+    tickFX();
+    armCoverTimer();
+  </script>
+</body>
+</html>
